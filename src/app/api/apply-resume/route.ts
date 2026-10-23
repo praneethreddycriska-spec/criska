@@ -6,7 +6,7 @@ import { clientIp, limit } from "@/lib/rate-limit";
 // size, rate-limits by IP, and stores the file in the public `resumes` bucket.
 // Returns a public URL that the apply form submits with the application.
 
-const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_BYTES = 4 * 1024 * 1024; // 4 MB (stay under the ~4.5 MB serverless body cap)
 const ALLOWED = new Map<string, string>([
   ["application/pdf", "pdf"],
   ["application/msword", "doc"],
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   }
   if (file.size === 0) return NextResponse.json({ error: "The file is empty." }, { status: 400 });
   if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: "File is too large (max 5 MB)." }, { status: 400 });
+    return NextResponse.json({ error: "File is too large (max 4 MB)." }, { status: 400 });
   }
 
   const ext = (file.name.split(".").pop() || "").toLowerCase();

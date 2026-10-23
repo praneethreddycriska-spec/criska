@@ -1,6 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import { compressImage } from "@/lib/image-compress";
+
+/**
+ * Turns a failed /api/upload response into a readable message. A 413 (or any
+ * non-JSON body, e.g. Vercel's "Request Entity Too Large") must NOT be parsed as
+ * JSON — that's what produced "Unexpected token 'R'…".
+ */
+export async function uploadErrorMessage(res: Response, file?: File): Promise<string> {
+  const mb = file ? ` (${(file.size / 1024 / 1024).toFixed(1)} MB)` : "";
+  if (res.status === 413) return `That image is too large to upload${mb}. Please use a smaller image.`;
+  try {
+    const j = await res.json();
+    if (j?.error) return j.error;
+  } catch {
+    /* body isn't JSON */
+  }
+  return res.status === 413 || res.status === 0
+    ? `That image is too large${mb}. Please use a smaller one.`
+    : `Upload failed (${res.status}).`;
+}
 
 /**
  * Multi-image input for events. Holds an ordered array of image URLs: upload one
@@ -27,12 +47,14 @@ export function MultiImageInput({
     setErr("");
     const added: string[] = [];
     try {
-      for (const file of files) {
+      for (const original of files) {
+        const file = await compressImage(original);
         const fd = new FormData();
         fd.append("file", file);
         const res = await fetch("/api/upload", { method: "POST", body: fd });
-        const j = await res.json();
-        if (!res.ok) throw new Error(j.error || "Upload failed");
+        if (!res.ok) throw new Error(await uploadErrorMessage(res, file));
+        const j = await res.json().catch(() => ({}));
+        if (!j.url) throw new Error("Upload failed — no URL returned.");
         added.push(j.url);
       }
       onChange([...urls, ...added]);

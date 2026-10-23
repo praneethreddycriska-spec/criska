@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { compressImage } from "@/lib/image-compress";
+import { uploadErrorMessage } from "./multi-image-input";
 
 export function ImageInput({
   value,
@@ -18,11 +20,13 @@ export function ImageInput({
     setUploading(true);
     setErr("");
     try {
+      const compressed = await compressImage(file);
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", compressed);
       const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const j = await res.json();
-      if (!res.ok) throw new Error(j.error || "Upload failed");
+      if (!res.ok) throw new Error(await uploadErrorMessage(res, compressed));
+      const j = await res.json().catch(() => ({}));
+      if (!j.url) throw new Error("Upload failed — no URL returned.");
       onChange(j.url);
     } catch (e) {
       setErr((e as Error).message);

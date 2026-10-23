@@ -61,8 +61,8 @@ export function ApplyModal({
       setResumeError("Please upload a PDF, DOC, or DOCX file.");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setResumeError("File is too large (max 5 MB).");
+    if (file.size > 4 * 1024 * 1024) {
+      setResumeError("File is too large (max 4 MB).");
       return;
     }
     setResumeUploading(true);
@@ -343,7 +343,7 @@ export function ApplyModal({
                     {/* Resume upload (optional) */}
                     <div>
                       <label className="block text-[12.5px] uppercase tracking-[0.12em] text-faint mb-1">
-                        Resume <span className="normal-case tracking-normal text-faint/80">(PDF, DOC, or DOCX — optional, max 5 MB)</span>
+                        Resume <span className="normal-case tracking-normal text-faint/80">(PDF, DOC, or DOCX — optional, max 4 MB)</span>
                       </label>
                       {resumeUrl ? (
                         <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3">
