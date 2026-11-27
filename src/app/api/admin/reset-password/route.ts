@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { SESSION_COOKIE, signSession, hashPassword } from "@/lib/auth";
+import { SESSION_COOKIE, signSession, hashPasswordSecure } from "@/lib/auth";
 import { verifyFreshSession, currentSessionFingerprint } from "@/lib/session";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { verifyAdminPassword } from "@/lib/admin-auth";
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const hash = await hashPassword(newPassword);
+  const hash = await hashPasswordSecure(newPassword);
   const { error } = await sb
     .from("criska_admin_settings")
     .upsert({ id: 1, password_hash: hash, updated_at: new Date().toISOString() });

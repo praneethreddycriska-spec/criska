@@ -1,4 +1,4 @@
-import { hashPassword, safeEqual } from "@/lib/auth";
+import { verifyPasswordHash, safeEqual } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 /**
@@ -32,7 +32,8 @@ export async function getStoredPasswordHash(): Promise<string> {
 /** True if `password` matches the current admin password (DB hash first, else env). */
 export async function verifyAdminPassword(password: string): Promise<boolean> {
   const hash = await getStoredPasswordHash();
-  if (hash) return safeEqual(await hashPassword(password), hash);
+  // DB hash may be PBKDF2 (new) or legacy SHA-256; verifyPasswordHash handles both.
+  if (hash) return verifyPasswordHash(password, hash);
   const env = process.env.ADMIN_PASSWORD || "";
   if (!env) return false;
   return safeEqual(password, env);

@@ -8,14 +8,14 @@ const CREAM = "var(--navy-text)";
 function MemberCard({ m, featured = false }: { m: Member; featured?: boolean }) {
   const avatar = featured ? "w-44 md:w-52" : "w-40 md:w-44";
   return (
-    <div className="flex max-w-[26ch] flex-col items-center text-center">
+    <div className="mx-auto flex max-w-[26ch] flex-col items-center text-center">
       <div
         className={`relative aspect-square overflow-hidden rounded-full ${avatar}`}
         style={{ background: "var(--navy-surface)", border: "1px solid var(--navy-border-strong)" }}
       >
         {m.image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={m.image} alt={m.name || m.role} className="h-full w-full object-cover" />
+          <img src={m.image} alt={m.name || m.role} className="h-full w-full object-cover object-top" />
         ) : (
           <div className="grid h-full w-full place-items-center" style={{ color: "var(--navy-faint)" }}>
             <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
@@ -102,7 +102,7 @@ export async function LeadershipMembers({
               </Reveal>
               {rest.length > 0 && (
                 <div
-                  className={`grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 ${
+                  className={`grid grid-cols-1 justify-items-center gap-x-6 gap-y-12 sm:grid-cols-2 ${
                     rest.length >= 4 ? "lg:grid-cols-4" : rest.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"
                   } ${rest.length < 4 ? "mx-auto max-w-4xl" : ""}`}
                 >

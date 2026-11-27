@@ -38,6 +38,27 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "No file provided" }, { status: 400 });
   }
 
+  // Validate before buffering: reject empty, oversized, or non-image uploads so a
+  // malformed/huge payload can't be streamed to Cloudinary or exhaust memory.
+  const MAX_BYTES = 8 * 1024 * 1024; // 8 MB
+  const ALLOWED_TYPES = new Set([
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "image/svg+xml",
+    "image/avif",
+  ]);
+  if (file.size === 0) {
+    return NextResponse.json({ error: "The file is empty." }, { status: 400 });
+  }
+  if (file.size > MAX_BYTES) {
+    return NextResponse.json({ error: "Image is too large (max 8 MB)." }, { status: 400 });
+  }
+  if (file.type && !ALLOWED_TYPES.has(file.type)) {
+    return NextResponse.json({ error: "Only image files are allowed." }, { status: 400 });
+  }
+
   const bytes = Buffer.from(await file.arrayBuffer());
   try {
     const result = await new Promise<{ secure_url: string }>((resolve, reject) => {

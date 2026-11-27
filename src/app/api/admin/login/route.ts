@@ -3,17 +3,12 @@ import { SESSION_COOKIE, signSession } from "@/lib/auth";
 import { currentSessionFingerprint } from "@/lib/session";
 import { verifyAdminPassword, isPasswordLoginEnabled } from "@/lib/admin-auth";
 import { isEmailAllowed } from "@/lib/admin-emails";
+import { clientIp, limit } from "@/lib/rate-limit";
 
 /** In-memory brute-force protection (per-IP, per-instance). */
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILS = 6;
 const attempts = new Map<string, { count: number; resetAt: number }>();
-
-function clientIp(req: Request): string {
-  const xff = req.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
-  return req.headers.get("x-real-ip") || "unknown";
-}
 
 export async function POST(req: Request) {
   // Password login is switched OFF once Google sign-in is live.
@@ -25,6 +20,17 @@ export async function POST(req: Request) {
   }
 
   const ip = clientIp(req);
+
+  // Distributed hard cap (Upstash-backed, shared across all serverless instances)
+  // so an attacker can't reset the per-instance counter by fanning out requests.
+  const dist = await limit(`admin-login:${ip}`, 12, WINDOW_MS);
+  if (dist.limited) {
+    return NextResponse.json(
+      { error: "Too many attempts. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(dist.retryAfter) } },
+    );
+  }
+
   const now = Date.now();
   const rec = attempts.get(ip);
   if (rec && now < rec.resetAt && rec.count >= MAX_FAILS) {

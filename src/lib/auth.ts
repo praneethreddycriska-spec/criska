@@ -29,6 +29,15 @@ function b64url(bytes: Uint8Array): string {
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+function b64urlDecode(s: string): Uint8Array<ArrayBuffer> {
+  let t = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (t.length % 4) t += "=";
+  const bin = atob(t);
+  const out = new Uint8Array(new ArrayBuffer(bin.length));
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
 async function hmac(data: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",
@@ -47,14 +56,70 @@ export async function sessionSign(data: string): Promise<string> {
 }
 
 /**
- * Hash of an admin password — SHA-256 over a FIXED application salt + password.
- * Deliberately NOT keyed by ADMIN_SESSION_SECRET so a DB-stored password works
- * across environments (local & Vercel) regardless of their session secrets.
+ * LEGACY hash — SHA-256 over a fixed application salt + password.
+ * Fast and therefore brute-forceable; kept ONLY to verify pre-existing stored
+ * hashes. New passwords are hashed with PBKDF2 via `hashPasswordSecure`, and a
+ * password reset upgrades the stored hash to the PBKDF2 format.
  */
 const PW_SALT = "criska-admin-pw-v1";
 export async function hashPassword(password: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", enc.encode(`${PW_SALT}:${password}`));
   return b64url(new Uint8Array(digest));
+}
+
+/**
+ * Proper password hashing — PBKDF2-HMAC-SHA256 with a random 16-byte salt and a
+ * high iteration count. Runs in both Node and Edge (Web Crypto). Output format:
+ *   `pbkdf2$<iterations>$<saltB64url>$<hashB64url>`
+ * Self-describing so the iteration count can be raised later without breaking
+ * verification of older hashes.
+ */
+const PBKDF2_ITERATIONS = 210_000;
+
+export async function hashPasswordSecure(password: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+    key,
+    256,
+  );
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${b64url(salt)}$${b64url(new Uint8Array(bits))}`;
+}
+
+/** True when a stored hash is in the old (weak) SHA-256 format and should be upgraded. */
+export function isLegacyPasswordHash(stored: string): boolean {
+  return !stored.startsWith("pbkdf2$");
+}
+
+/**
+ * Verify a password against a stored hash of EITHER format (constant-time).
+ * PBKDF2 hashes are verified with their own embedded salt/iterations; anything
+ * else is treated as a legacy SHA-256 hash.
+ */
+export async function verifyPasswordHash(password: string, stored: string): Promise<boolean> {
+  if (!stored) return false;
+  if (stored.startsWith("pbkdf2$")) {
+    const parts = stored.split("$");
+    if (parts.length !== 4) return false;
+    const iterations = Number(parts[1]);
+    if (!Number.isFinite(iterations) || iterations < 1 || iterations > 10_000_000) return false;
+    let salt: Uint8Array<ArrayBuffer>;
+    try {
+      salt = b64urlDecode(parts[2]);
+    } catch {
+      return false;
+    }
+    const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits(
+      { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
+      key,
+      256,
+    );
+    return safeEqual(b64url(new Uint8Array(bits)), parts[3]);
+  }
+  // Legacy fixed-salt SHA-256.
+  return safeEqual(await hashPassword(password), stored);
 }
 
 /** Constant-time string comparison. */
