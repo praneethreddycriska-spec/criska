@@ -47,7 +47,7 @@ export function Security() {
           <Reveal i={2}>
             <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed" style={{ color: "var(--navy-muted)" }}>
               Criska takes a cybersecurity-first approach across every engagement — ISO certified,
-              aligned to global frameworks, and advancing toward CMMI. Your data stays protected.
+              CMMI Level 3 appraised, and aligned to global frameworks. Your data stays protected.
               That&apos;s non-negotiable.
             </p>
           </Reveal>
@@ -64,8 +64,51 @@ export function Security() {
 
         {/* Right — certification grid */}
         <div className="grid grid-cols-2 gap-4">
+          {/* Featured — CMMI Level 3 appraisal, with a link to the certificate */}
+          <Reveal className="col-span-2">
+            <a
+              href="/criska-cmmi-level-3-certificate.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex h-full flex-col items-center gap-4 rounded-[var(--radius)] px-6 py-6 text-center transition-colors sm:flex-row sm:text-left"
+              style={{
+                background: "var(--navy-surface)",
+                border: "1px solid var(--navy-border-strong)",
+              }}
+            >
+              <div
+                className="grid h-16 w-16 shrink-0 place-items-center rounded-full text-[13px] font-semibold tracking-wide"
+                style={{
+                  border: "1.5px solid var(--navy-accent)",
+                  color: "var(--navy-accent)",
+                  background: "color-mix(in srgb, var(--navy-accent) 10%, transparent)",
+                }}
+              >
+                ML3
+              </div>
+              <div className="flex-1">
+                <div className="text-[16px] font-semibold" style={{ color: "var(--navy-text)" }}>
+                  CMMI Level 3 · Appraised
+                </div>
+                <div className="mt-1 text-[12.5px]" style={{ color: "var(--navy-muted)" }}>
+                  Development &amp; Services — Benchmark appraisal, valid to Aug 2029
+                </div>
+              </div>
+              <span
+                className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-medium transition-transform group-hover:translate-x-0.5"
+                style={{ color: "var(--navy-accent)" }}
+              >
+                View certificate
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7" />
+                  <path d="M8 7h9v9" />
+                </svg>
+              </span>
+            </a>
+          </Reveal>
+
           {items.map((it, i) => (
-            <Reveal key={it.label} i={i}>
+            <Reveal key={it.label} i={i + 1}>
               <div
                 className="flex h-full min-h-[190px] flex-col items-center justify-center rounded-[var(--radius)] px-6 py-8 text-center"
                 style={{ background: "var(--navy-surface)", border: "1px solid var(--navy-border)" }}
