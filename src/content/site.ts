@@ -583,6 +583,10 @@ export const site = {
       { label: "FAQs", href: "/faq" },
     ] as NavLink[],
     fine: "© 2026 CRISKA BUSINESS CONSULTING PVT. LTD. · HYDERABAD · INDIA / UK / US",
+    social: [
+      { label: "LinkedIn", href: "https://www.linkedin.com/company/criska-consulting1", icon: "linkedin" },
+      { label: "Instagram", href: "https://www.instagram.com/criskabusiness", icon: "instagram" },
+    ] as { label: string; href: string; icon: "linkedin" | "instagram" }[],
   },
 
   careers: {
